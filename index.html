@@ -1,0 +1,156 @@
+<!DOCTYPE html><html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>متجر إلكتروني متكامل</title>
+  <style>
+    *{box-sizing:border-box}
+    body{font-family:'Segoe UI',Tahoma; margin:0; background:#f2f4f7}
+    header{background:linear-gradient(135deg,#1e3c72,#2a5298); padding:20px; color:#fff}
+    header h1{margin:0 0 10px;font-size:24px;text-align:center}
+    header input{width:100%; max-width:500px; display:block; margin:0 auto; padding:12px 15px; border:none; border-radius:30px; font-size:16px}
+    .categories{display:flex; gap:12px; padding:15px; overflow-x:auto}
+    .cat{background:#fff; padding:10px 18px; border-radius:20px; cursor:pointer; font-weight:500; box-shadow:0 2px 6px rgba(0,0,0,.1); transition:.3s}
+    .cat:hover{background:#2a5298;color:#fff}
+    .products{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:20px; padding:20px}
+    .product{background:#fff; padding:12px; border-radius:18px; box-shadow:0 4px 10px rgba(0,0,0,.12); transition:.3s}
+    .product:hover{transform:translateY(-5px)}
+    .product img{width:100%; height:170px; object-fit:cover; border-radius:14px}
+    .product h4{margin:10px 0 5px;font-size:16px}
+    .product p{margin:0;color:#2a5298;font-weight:bold}
+    .product small{color:#555}
+    .product button{width:100%; padding:10px; margin-top:10px; border:none; border-radius:20px; background:#2a5298; color:#fff; font-size:15px; cursor:pointer; transition:.3s}
+    .product button:hover{background:#1e3c72}
+    .product button:active{transform:scale(0.95)}
+    .product.buy-anim{animation:buyPulse .4s ease}
+    @keyframes buyPulse{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+    .admin{position:fixed; bottom:15px; left:15px; background:#111; color:#fff; padding:12px; border-radius:15px; box-shadow:0 4px 10px rgba(0,0,0,.4)}
+    .admin button{display:block; width:100%; margin:5px 0; padding:8px; border:none; border-radius:10px; cursor:pointer}
+    @keyframes jerryBounce{0%{transform:translateY(0)}100%{transform:translateY(-10px)}}
+  </style>
+</head>
+<body><!-- شاشة الترحيب أول زيارة --><div id="welcome" style="position:fixed;top:0;left:0;width:100%;height:100%;background:linear-gradient(135deg,#1e3c72,#2a5298);color:#fff;display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;text-align:center;">
+  <img src="https://i.imgur.com/4AiXzf8.png" alt="Jerry" style="width:160px;height:auto;margin-bottom:15px;filter:drop-shadow(0 8px 15px rgba(0,0,0,.4)); animation: jerryBounce 1s infinite alternate">
+  <h1 style="font-size:32px;margin-bottom:10px">👋 مرحبـا بيك</h1>
+  <p style="font-size:18px;opacity:.9">ذكريات جميلة وتسوق أسهل ✨</p>
+</div><audio id="welcomeSound" preload="auto">
+  <source src="https://assets.mixkit.co/active_storage/sfx/preview/mixkit-funny-cartoon-voice-greeting-1648.mp3" type="audio/mpeg">
+</audio><audio id="backgroundMusic" autoplay loop>
+  <source src="https://assets.mixkit.co/active_storage/music/preview/mixkit-classical-motivational-567.mp3" type="audio/mpeg">
+</audio><header>
+  <h1>🛒 متجر إلكتروني</h1>
+  <input type="text" id="search" placeholder="ابحث عن منتج أو اكتب رمز الأدمن">
+</header><div class="categories" id="categories"></div>
+<div class="products" id="products"></div><div class="admin" id="admin" style="display:none">
+  <button onclick="addCategory()">+ قسم</button>
+  <button onclick="addProduct()">+ منتج</button>
+  <button onclick="changeButtonName()">تغيير اسم زر الشراء</button>
+  <button onclick="changeAdminCode()">تغيير رمز الأدمن</button>
+</div><script>
+let data = JSON.parse(localStorage.getItem('store')) || {
+  adminCode: '2002',
+  buttonText: 'اشتري',
+  whatsapp: '218930133988',
+  categories: {
+    ملابس: [],
+    هواتف: [],
+    سماعات: []
+  }
+};
+
+function save(){localStorage.setItem('store', JSON.stringify(data))}
+
+function renderCategories(){
+  const c = document.getElementById('categories'); c.innerHTML='';
+  Object.keys(data.categories).forEach(cat=>{
+    const d=document.createElement('div'); d.className='cat'; d.innerText=cat;
+    d.onclick=()=>renderProducts(cat);
+    c.appendChild(d);
+  })
+}
+
+function renderProducts(cat){
+  const p=document.getElementById('products'); p.innerHTML='';
+  data.categories[cat].forEach((pr,i)=>{
+    p.innerHTML+=`<div class="product">
+      <img src="${pr.img}">
+      <h4>${pr.name}</h4>
+      <p>${pr.price} د.ل</p>
+      <small>الكمية المتبقية: ${pr.qty}</small>
+      <button ${pr.qty<=0?'disabled':''} onclick="buyProduct('${cat}',${i})">${pr.qty<=0?'نفذت الكمية':data.buttonText}</button>
+    </div>`
+  })
+}
+
+function buyProduct(cat,i){
+  const pr = data.categories[cat][i];
+  if(pr.qty<=0) return;
+
+  // صوت الدفع
+  const sound = document.getElementById('paySound');
+  if(sound){ sound.currentTime = 0; sound.play(); }
+
+  // اهتزاز للموبايل
+  if(navigator.vibrate){ navigator.vibrate(80); }
+
+  // إنقاص الكمية
+  pr.qty--;
+  save();
+
+  // رسالة واتساب
+  const msg = `السلام عليكم، نبي نشتري المنتج: ${pr.name} السعر: ${pr.price} د.ل`;
+  window.open(`https://wa.me/${data.whatsapp}?text=${encodeURIComponent(msg)}`,'_blank');
+
+  renderProducts(cat);
+}
+
+function addCategory(){
+  const name=prompt('اسم القسم');
+  if(name){data.categories[name]=[]; save(); renderCategories()}
+}
+
+function addProduct(){
+  const cat=prompt('اسم القسم');
+  if(!data.categories[cat]) return alert('القسم غير موجود');
+  if(data.categories[cat].length>=50) return alert('وصل الحد 50 منتج');
+  const name=prompt('اسم المنتج');
+  const price=prompt('السعر');
+  const img=prompt('رابط الصورة');
+  const qty=prompt('الكمية المتوفرة');
+  data.categories[cat].push({name,price,img,qty}); save();
+}
+
+function changeButtonName(){
+  const t=prompt('اسم الزر الجديد');
+  if(t){data.buttonText=t; save()}
+}
+
+function changeAdminCode(){
+  const c = prompt('أدخل الرمز الجديد');
+  if(c){data.adminCode = c; save(); alert('تم تغيير الرمز بنجاح')}
+}
+
+// إظهار لوحة الأدمن عند كتابة الرمز في البحث
+document.getElementById('search').addEventListener('input', function(){
+  if(this.value === data.adminCode){
+    document.getElementById('admin').style.display = 'block';
+    this.value = '';
+  }
+});
+
+// شاشة الترحيب أول مرة فقط
+if(!localStorage.getItem('visited')){
+  const sound = document.getElementById('welcomeSound');
+  if(sound){ sound.play(); }
+  setTimeout(()=>{
+    document.getElementById('welcome').style.display='none';
+    localStorage.setItem('visited','yes');
+  },2500);
+}else{
+  document.getElementById('welcome').style.display='none';
+}
+
+renderCategories();
+</script><!-- صوت دفع عند الشراء --><audio id="paySound" preload="auto">
+  <source src="https://assets.mixkit.co/active_storage/sfx/2003/2003-preview.mp3" type="audio/mpeg">
+</audio></body>
+</html>
